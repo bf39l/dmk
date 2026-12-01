@@ -90,6 +90,11 @@
 #define vPortSVCHandler SVC_Handler
 #define xPortPendSVHandler PendSV_Handler
 #define xPortSysTickHandler SysTick_Handler
+#elif defined(MCU_stm32l433)
+#define configCPU_CLOCK_HZ (40000000UL)
+#define vPortSVCHandler SVC_Handler
+#define xPortPendSVHandler PendSV_Handler
+#define xPortSysTickHandler SysTick_Handler
 #endif
 
 #define configIDLE_SHOULD_YIELD 1

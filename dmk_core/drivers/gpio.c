@@ -340,10 +340,13 @@ void platform_bootloader_jump(void) {
     NVIC_SystemReset();
 }
 
-#elif defined(MCU_stm32l072) || defined(MCU_stm32f072)
+#elif defined(MCU_stm32l072) || defined(MCU_stm32f072) || defined(MCU_stm32l433)
 #if defined(MCU_stm32l072)
 #include "stm32l0xx.h"
 #include "stm32l0xx_ll_gpio.h"
+#elif defined(MCU_stm32l433)
+#include "stm32l433xx.h"
+#include "stm32l4xx_ll_gpio.h"
 #else
 #include "stm32f0xx.h"
 #include "stm32f0xx_ll_gpio.h"
@@ -417,7 +420,7 @@ void hal_gpio_pull_up(pin_t pin) {
 
 void hal_sleep_us(uint32_t us) {
     // Approximate loop delay; account for the HHKB battery HCLK divider.
-#if defined(MCU_stm32l072)
+#if defined(MCU_stm32l072) || defined(MCU_stm32l433)
     uint32_t iterations_per_us = SystemCoreClock / 4000000U;
 #else
     uint32_t iterations_per_us = 8;
@@ -427,6 +430,7 @@ void hal_sleep_us(uint32_t us) {
     }
 }
 
+#if !defined(MCU_stm32l433) // L433 provides its own PFU boot-mode handoff in platform.c
 __attribute__((section(".RamFunc"), noinline)) void platform_bootloader_jump(void) {
     __disable_irq();
     NVIC_SystemReset();
@@ -434,5 +438,6 @@ __attribute__((section(".RamFunc"), noinline)) void platform_bootloader_jump(voi
         __NOP();
     }
 }
+#endif
 
 #endif

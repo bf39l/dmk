@@ -148,10 +148,13 @@ static inline hal_gpio_snapshot_t hal_gpio_snapshot(void) {
     return s;
 }
 
-#elif defined(MCU_stm32l072) || defined(MCU_stm32f072)
+#elif defined(MCU_stm32l072) || defined(MCU_stm32f072) || defined(MCU_stm32l433)
 #if defined(MCU_stm32l072)
 #include "stm32l0xx.h"
 #include "stm32l0xx_ll_gpio.h"
+#elif defined(MCU_stm32l433)
+#include "stm32l433xx.h"
+#include "stm32l4xx_ll_gpio.h"
 #else
 #include "stm32f0xx.h"
 #include "stm32f0xx_ll_gpio.h"
@@ -161,7 +164,7 @@ static inline void hal_gpio_put(pin_t gpio, bool value) {
     if (gpio == 0xFF)
         return;
     uint8_t port_idx = gpio >> 4;
-#if defined(MCU_stm32l072)
+#if defined(MCU_stm32l072) || defined(MCU_stm32l433)
     GPIO_TypeDef *port = (port_idx == 0)   ? GPIOA
                          : (port_idx == 1) ? GPIOB
                          : (port_idx == 2) ? GPIOC
@@ -188,7 +191,7 @@ static inline bool hal_gpio_get(pin_t gpio) {
     if (gpio == 0xFF)
         return false;
     uint8_t port_idx = gpio >> 4;
-#if defined(MCU_stm32l072)
+#if defined(MCU_stm32l072) || defined(MCU_stm32l433)
     GPIO_TypeDef *port = (port_idx == 0)   ? GPIOA
                          : (port_idx == 1) ? GPIOB
                          : (port_idx == 2) ? GPIOC
