@@ -138,16 +138,17 @@ Updates since first draft:
 Stock scan routine 0x080144cc + GPIO config helper 0x0801afbc (mode encoding:
 bits[1:0]=MODER, bit2=OTYPER, bits[4:3]=OSPEEDR, bits[6:5]=PUPDR, bits[10:7]=AFR):
 
-- **Selected row** (mode 5): output push-pull, **very-low speed** (OSPEEDR=0),
-  driven **LOW** via BSRR upper half. Matches DMK ROW2COL active-low.
+- **Selected row** (mode 5): output **open-drain**, **very-low speed**
+  (OSPEEDR=0), no pull, driven **LOW** via BSRR upper half. DMK uses push-pull
+  (functionally equivalent for driving LOW).
 - **Unselected rows**: after each read the row is reconfigured to mode 32 =
-  **input, no pull (high-Z)**, NOT driven high. DMK currently drives them high —
-  a fidelity gap, safe for a diode matrix but not stock-equal.
-- **Columns** (mode 32): input, **no internal pull** (floating) → board must
-  have external pull-ups. DMK uses internal pull-up — robust, but differs.
+  **input, internal pull-up** (weakly held HIGH), NOT actively driven. DMK
+  drives them HIGH push-pull — a minor fidelity gap, functionally equivalent
+  for a diode matrix.
+- **Columns** (mode 32): input, **internal pull-up** — DMK matches this exactly.
 - **Settle**: stock ~20 NOPs (~0.5 µs @ 40 MHz) after driving the row; DMK
   `MATRIX_IO_DELAY_US=1` (~10-30 cycles) — comparable.
-- **Startup**: stock configures all matrix pins as input floating at init; DMK
+- **Startup**: stock configures all matrix pins as input + pull-up at init; DMK
   drives rows high at init (same gap as unselected-row behavior).
 - **Speed fixed**: L433 `hal_gpio_set_dir` output speed HIGH→LOW to match stock
   OSPEEDR=0.

@@ -20,9 +20,9 @@
 #define NUM_KEYS 61
 
 // Rows are driven (ROW2COL); columns are read. Stock drives the active row low
-// and reads a low input as pressed. NOTE: stock keeps unselected rows as
-// high-impedance inputs (reconfigured after each read); this port currently
-// drives them high (see .memory review for the fidelity gap).
+// (open-drain) and reads a low input as pressed. Stock keeps unselected rows and
+// columns as input + internal pull-up; this port drives unselected rows high
+// push-pull — a minor fidelity gap, functionally equivalent (see .memory review).
 #define MATRIX_TYPE ROW2COL
 #define MATRIX_ACTIVE_LOW
 
