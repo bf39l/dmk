@@ -20,11 +20,14 @@
 #define NUM_KEYS 61
 
 // Rows are driven (ROW2COL); columns are read. Stock drives the active row low
-// and reads a low input as pressed.
+// and reads a low input as pressed. NOTE: stock keeps unselected rows as
+// high-impedance inputs (reconfigured after each read); this port currently
+// drives them high (see .memory review for the fidelity gap).
 #define MATRIX_TYPE ROW2COL
 #define MATRIX_ACTIVE_LOW
 
-// Drive pins (logical rows 0..5; rows 6..7 are synthetic gesture rows, deferred)
+// Drive pins (logical rows 0..5). Logical rows 6..7 are PA15/PE15 in the stock
+// 8-entry table; their role (physical vs synthetic) is UNRESOLVED and deferred.
 #define ROW_PINS {B15, B14, B13, B12, B11, B10}
 // Input pins (logical columns 0..14)
 #define COL_PINS {C15, C14, C2, C12, C11, C10, C9, C8, C7, C6, C0, C4, C3, C1, C13}

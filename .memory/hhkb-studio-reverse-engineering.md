@@ -179,6 +179,12 @@ match byte-for-byte between the two stock packages.
   **PE15 is not exposed on reported LQFP64**; placeholder/shared-code explanation
   remains unverified. Physical key mapping and electrical validation remain.
   GPIOD membership in the matrix was not established.
+- **Scan electricals decoded** (GPIO config helper 0x0801afbc mode encoding:
+  bits[1:0]=MODER, bit2=OTYPER, bits[4:3]=OSPEEDR, bits[6:5]=PUPDR,
+  bits[10:7]=AFR). Selected row = mode 5 (output push-pull, OSPEEDR 0 =
+  very-low, driven LOW via BSRR upper half). After reading, the row returns to
+  mode 32 (input, no pull = **high-Z**); columns are also mode 32 (input, no
+  internal pull → external pull-ups implied). Settle ~20 NOPs after driving.
 - RCC_APB1ENR1 0x10000400 only enables PWR + RTC APB. Later traces find
   **I2C1 (0x40005400)** enabled (APB1ENR1 bit 21, `|= 0x200000`) — likely the
   **touchpad TP1–TP4 controllers** — and **USART2 (0x40004400)** referenced (the

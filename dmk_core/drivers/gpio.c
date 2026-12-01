@@ -400,7 +400,8 @@ void hal_gpio_set_dir(pin_t pin, bool is_output) {
     if (is_output) {
         LL_GPIO_SetPinMode(port, ll_pin, LL_GPIO_MODE_OUTPUT);
         LL_GPIO_SetPinOutputType(port, ll_pin, LL_GPIO_OUTPUT_PUSHPULL);
-        LL_GPIO_SetPinSpeed(port, ll_pin, LL_GPIO_SPEED_FREQ_HIGH);
+        // Very-low speed matches the stock Studio matrix config (OSPEEDR=0).
+        LL_GPIO_SetPinSpeed(port, ll_pin, LL_GPIO_SPEED_FREQ_LOW);
     } else {
         LL_GPIO_SetPinMode(port, ll_pin, LL_GPIO_MODE_INPUT);
     }

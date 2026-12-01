@@ -98,7 +98,7 @@ USB-only port now **compiles and links** (no flashing):
 ```bash
 cmake -S . -B /tmp/dmk-studio-build -G Ninja -DKEYBOARD=studio
 cmake --build /tmp/dmk-studio-build --parallel 4
-# -> dmk_studio_stm32l433.bin (23792 B), reset vector 0x0800b699, SP 0x2000fff8
+# -> dmk_studio_stm32l433.bin (24,452 B), reset vector 0x0800b699, SP 0x2000fff8
 ```
 
 Implemented:
@@ -110,7 +110,7 @@ Implemented:
   placeholder `platform_bootloader_jump` (0B 02 markers + reset).
 - Shared driver edits: `gpio.c` + `hal_gpio.h` gained `MCU_stm32l433`; L433's
   `platform_bootloader_jump` lives in `platform.c` (gpio.c's generic one is
-  compiled out for L433). `FreeRTOSConfig.h` gained L433 @ 80 MHz.
+  compiled out for L433). `FreeRTOSConfig.h` gained L433 @ 40 MHz.
 
 Not yet done: VIA/Vial, full keymap read/write (0x12/0x13 refused), real USB
 enumeration test, Bluetooth/gesture/mouse, packaging into the stock MAIN/BT/TP
@@ -132,6 +132,42 @@ Updates since first draft:
   B0.09); boot version "A001" → A0.01 (stock value recovered from MAIN
   `0x0801dcd0`). Stock identity fields: product "HHKB-Studio", layout "US",
   model "PD-ID100B", serial "A000000000", boot "A001", firmware "B009".
+
+## Matrix electrical review (offline, 2026-12-01)
+
+Stock scan routine 0x080144cc + GPIO config helper 0x0801afbc (mode encoding:
+bits[1:0]=MODER, bit2=OTYPER, bits[4:3]=OSPEEDR, bits[6:5]=PUPDR, bits[10:7]=AFR):
+
+- **Selected row** (mode 5): output push-pull, **very-low speed** (OSPEEDR=0),
+  driven **LOW** via BSRR upper half. Matches DMK ROW2COL active-low.
+- **Unselected rows**: after each read the row is reconfigured to mode 32 =
+  **input, no pull (high-Z)**, NOT driven high. DMK currently drives them high —
+  a fidelity gap, safe for a diode matrix but not stock-equal.
+- **Columns** (mode 32): input, **no internal pull** (floating) → board must
+  have external pull-ups. DMK uses internal pull-up — robust, but differs.
+- **Settle**: stock ~20 NOPs (~0.5 µs @ 40 MHz) after driving the row; DMK
+  `MATRIX_IO_DELAY_US=1` (~10-30 cycles) — comparable.
+- **Startup**: stock configures all matrix pins as input floating at init; DMK
+  drives rows high at init (same gap as unselected-row behavior).
+- **Speed fixed**: L433 `hal_gpio_set_dir` output speed HIGH→LOW to match stock
+  OSPEEDR=0.
+- **Row coverage**: only rows 0..5 (PB15..PB10) implemented. Rows 6..7
+  (PA15, PE15) are **unresolved** — not proven physical or synthetic; config
+  comment no longer labels them synthetic.
+
+Identity audit qualifications:
+- "A001" in MAIN is the stock MAIN's stored field, not proof of the installed
+  protected bootloader's version.
+- Version bytes present in the compiled binary do not prove the replies reach
+  the host correctly (USB framing/routing unexercised).
+
+Size accounting (24,472 B vs 34,744 B): different metrics, not a flash increase.
+- Flash `.bin` = 24,452 B = .text 22,732 + .isr_vector 396 + .rodata 1,196 +
+  dmk_hooks 48 + .ARM 8 + .init_array 4 + .fini_array 4 + .data 60 (+4 pad).
+- `dec` 34,724 B = text 24,380 + data 68 + **bss 10,276** (RAM). The 10,276 B
+  BSS (.bss 8,224 + heap/stack 2,052) is SRAM, not flash: USB/keyboard/matrix/
+  idle task stacks (~5 KB), FreeRTOS + TinyUSB state, debounce arrays, queue.
+  The 24,472 figure is flash-only; 34,744 adds the RAM-resident BSS.
 
 ## Evidence
 
