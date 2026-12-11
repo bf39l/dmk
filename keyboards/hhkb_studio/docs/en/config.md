@@ -36,29 +36,30 @@ The **stock firmware** keeps its user settings in the **external I²C EEPROM at 
 
 ### Stock EEPROM (ANSI `PD-ID100B`, read-only dump)
 
-The stock EEPROM at `0x54` uses **two-byte word addressing** (reading past the 256-byte boundary continues instead of wrapping), so it is larger than 256 B — not a 24C02. Exact capacity is undetermined: a current-address walk of 256 KiB found no wrap back to the header, suggesting a part ≥ 64 KiB (possibly 128 KiB+). The prober's single-byte `AT+WRRD`/`AT+READ` cannot address above `0xff` directly, so the full map needs a two-byte read tool.
-
-The low 256 bytes show:
+The stock EEPROM at `0x54` is a **24C256 (32 KiB, two-byte word addressing)** — the same part as the JIS unit. It was mapped with two-byte reads (`AT+WRRD16`); the single-byte `AT+WRRD`/`AT+READ` give a shifted/stuck view and must not be used.
 
 | Offset | Content |
 | --- | --- |
-| `0x00` | magic `0xfe` |
-| `0x06` | flag `0xff` |
-| `0x20–0x3f` | 16 little-endian 16-bit entries: fourteen `0x0001` (transparent), plus `0x5f01` at `0x38` and `0x00a2` at `0x3a` |
-| `0x84`, `0x86` | `0x00f9` (249), `0x00fa` (250) — settings, likely pointer/scroll speed |
-| `0xa0`, `0xa2` | `0x00f9`, `0x00fa` — settings copy/backup |
-| `0xa8–0xbf` | twelve `0x0001` (transparent) |
-| `0xc0–0xff` | unused (zero) |
+| `0x0000–0x0035` | header: `e9 fe` magic, flag `ff` at `0x07`, layout bytes `25 12 05` at `0x23` |
+| `0x0036–0x00e9` | Base layer keymap (90 × 16-bit BE, row-major) |
+| `0x00ea–0x019d` | Fn1 layer keymap |
+| `0x019e–0x0251` | Fn2 layer keymap |
+| `0x0252–0x0305` | Fn3 layer keymap |
+| `0x0306–0x0eff` | unused (zero) |
+| `0x0f00 / 0x1e00 / 0x2d00` | three backup copies of header-tail + keymap (0xf00-byte spacing) |
+| `0x3000–0x7f57` | unused (zero) |
+| `0x7f58–0x7fc6` | board identity + settings: `PD-ID100B`, firmware `B009`, HW rev `A3`, serial `CRWT001365` |
+| `0x7fc7–0x7fff` | `ff` fill |
 
-Addresses above 256 B (including the bulk of the keymap if the layout mirrors the JIS) are unread with the current single-byte prober tool and remain to be mapped.
+Each keymap layer is 6 rows × 15 columns = 90 entries in row-major order, 16-bit big-endian. `0x0000` = no key, `0x0001` = transparent (fall through), `0x51xx` = Fn/layer keys, `0x5fxx` = media/consumer, `0x00xx` = HID keycode.
 
 ### Hardware verification (ANSI `PD-ID100B`)
 
 The map and boundary are captured by booting the prober (the same image the flasher's Backup tab uses) and driving the stock EEPROM over its I²C pass-through. Enter the bootloader first (Esc held at boot, or DIP 6), then:
 
-1. Flash the prober: `firmup.py flash prober.main.bin`.
-2. Dump the EEPROM at `0x54` in ≤32-byte reads: `AT+I2CLEASE=2000` then `AT+WRRD=PB9,PB8,0x54,<offset>,<len>`, covering `0x00–0xff`.
-3. Determine addressing by reading past the 256-byte boundary — the read continues rather than wrapping, confirming two-byte word addressing. Probing device addresses `0x54`, `0x55`, `0x56`, `0x57` shows only `0x54` ACKs. A 256 KiB current-address walk found no wrap, so the exact capacity is ≥ 64 KiB and needs a two-byte read.
+1. Flash the prober: `firmup.py flash prober.main.bin` (use a prober with `AT+WRRD16`, two-byte reads).
+2. Dump the EEPROM at `0x54` in ≤32-byte two-byte reads: `AT+I2CLEASE=2000` then `AT+WRRD16=PB9,PB8,0x54,<hi>,<lo>,<len>`.
+3. Confirm capacity by probing the power-of-2 boundaries `0x100`, `0x1000`, …, `0x8000`: `0x8000` returns the same bytes as `0x0000` (wrap) → 32 KiB (24C256).
 4. Dump the internal flash page: `AT+DUMP=0802F000,1000` — blank on stock, non-blank (Vial buffer, magic `0x44aad049`) after a DMK save.
 5. Restore DMK: `AT+BOOT` then `firmup.py flash <dmk main image>`.
 
